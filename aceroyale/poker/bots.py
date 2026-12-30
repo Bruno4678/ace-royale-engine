@@ -63,14 +63,14 @@ PERSONALITIES = {
         bluff=0.08, aggression=0.58, noise=0.15),
 
     "advanced": Personality(
-        key="advanced", name="Sharp", label="Advanced",
+        key="advanced", name="Shark", label="Advanced",
         samples=320,
         call_threshold=0.02,
         raise_threshold=1.42,
         bluff=0.11, aggression=0.68, noise=0.07),
 
     "expert": Personality(
-        key="expert", name="Shark", label="Expert",
+        key="expert", name="Sharp", label="Expert",
         samples=650,
         call_threshold=0.04,
         raise_threshold=1.52,

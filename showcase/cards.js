@@ -23,8 +23,7 @@ function cardEl(card, extra = "") {
   } else {
     const s = cardSuit(card);
     if (s === 3 || s === 4) el.classList.add("red");
-    el.innerHTML = `<span class="corner">${rankLabel(card)}<small>${SUIT_SYMBOL[s]}</small></span>` +
-                   `<span class="pip">${SUIT_SYMBOL[s]}</span>`;
+    el.innerHTML = `<span class="corner">${rankLabel(card)}</span>${suitSvg(s)}`;
     el.dataset.card = card;
     el.title = cardLabel(card);
   }

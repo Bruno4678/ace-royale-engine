@@ -11,12 +11,12 @@
   <meta property="og:url" content="https://bruno4678.github.io/ace-royale-engine/">
   <meta property="og:image" content="https://bruno4678.github.io/ace-royale-engine/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#0d1310">
+  <meta name="theme-color" content="#0b1712">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -43,74 +43,107 @@
   <main id="top">
     <!-- Hero -->
     <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy reveal">
-          <span class="eyebrow-pill"><span class="live-dot"></span>Open source &middot; runs in your browser</span>
-          <h1>The casino engine behind <span class="gold">Ace Royale</span>.</h1>
-          <p class="hero-lead">Rules, payouts, hand evaluation and Monte Carlo poker bots for blackjack, baccarat,
-            Three Card Poker, Hold'em and Omaha, in pure Python with zero dependencies. This page compiles it to
-            WebAssembly and runs it right here: every number below is computed live.</p>
-          <div class="hero-cta">
-            <a class="btn btn-gold" href="#equity">Try it live</a>
-            <a class="btn btn-outline" href="https://github.com/Bruno4678/ace-royale-engine">View the source</a>
-          </div>
-          <div id="engine-status" class="status loading" role="status">
-            <span class="dot"></span><span class="text">Loading the Python engine&hellip;</span>
-          </div>
+      <div class="hero-scene" aria-hidden="true"></div>
+      <div class="wrap hero-copy">
+        <span class="pill"><span class="live-dot"></span>Open source, and running in your browser</span>
+        <h1>The casino engine behind <span class="gold">Ace Royale</span></h1>
+        <p class="hero-lead">Rules, payouts, hand evaluation and poker bots for five games, in pure Python.
+          This page loads the real engine and lets you play with it.</p>
+        <div class="hero-cta">
+          <a class="btn btn-play" href="#play">Play a hand</a>
+          <a class="btn btn-dark" href="https://github.com/Bruno4678/ace-royale-engine">View the source</a>
         </div>
-        <div class="hero-art reveal" aria-hidden="true">
-          <div class="glow"></div>
-          <div class="fan" id="hero-fan"></div>
-          <div class="float-card fc-1"><span>Equity, AA vs random</span><b>84.9%</b></div>
-          <div class="float-card fc-2"><span>Blackjack, basic strategy</span><b>-0.42%</b></div>
-          <div class="float-card fc-3"><span>Edge per true count</span><b>+0.50%</b></div>
+        <div id="engine-status" class="status loading" role="status">
+          <span class="dot"></span><span class="text">Loading the Python engine&hellip;</span>
         </div>
       </div>
+    </section>
+
+    <!-- The five games -->
+    <section class="games wrap" aria-label="The five games">
+        <a class="game tone-green" href="#play">
+          <span class="game-art" data-hand="101,301"></span>
+          <span class="game-body">
+            <b class="game-name">Texas Hold'em</b><span class="game-sub">No-limit, with side pots</span>
+            <span class="game-label">Aces against a random hand</span><span class="game-value">85%</span>
+            <span class="game-go">Play the bots</span>
+          </span>
+        </a>
+        <a class="game tone-blue" href="https://github.com/Bruno4678/ace-royale-engine#pot-limit-omaha">
+          <span class="game-art" data-hand="101,301,113,313"></span>
+          <span class="game-body">
+            <b class="game-name">Omaha</b><span class="game-sub">Pot-limit, four hole cards</span>
+            <span class="game-label">A-A-K-K against a random hand</span><span class="game-value">69%</span>
+            <span class="game-go">Read the rules</span>
+          </span>
+        </a>
+        <a class="game tone-black" href="#strategy-panel">
+          <span class="game-art" data-hand="101,211"></span>
+          <span class="game-body">
+            <b class="game-name">Blackjack</b><span class="game-sub">6 decks, dealer stands on 17</span>
+            <span class="game-label">With perfect basic strategy</span><span class="game-value">&minus;0.42%</span>
+            <span class="game-go">See the strategy</span>
+          </span>
+        </a>
+        <a class="game tone-red" href="#finding">
+          <span class="game-art" data-hand="309,413"></span>
+          <span class="game-body">
+            <b class="game-name">Baccarat</b><span class="game-sub">8 decks, full third-card rules</span>
+            <span class="game-label">Betting on the Banker</span><span class="game-value">&minus;1.06%</span>
+            <span class="game-go">See the bug</span>
+          </span>
+        </a>
+        <a class="game tone-amber" href="#edge">
+          <span class="game-art" data-hand="112,306,404"></span>
+          <span class="game-body">
+            <b class="game-name">Three Card Poker</b><span class="game-sub">Dealer qualifies with a queen</span>
+            <span class="game-label">Ante and Play, played well</span><span class="game-value">&minus;3.37%</span>
+            <span class="game-go">See the odds</span>
+          </span>
+        </a>
     </section>
 
     <!-- Metrics -->
-    <section class="metrics wrap reveal">
-      <div class="metric"><b>10M</b><span>simulated blackjack rounds</span></div>
-      <div class="metric"><b>5</b><span>games, one card encoding</span></div>
-      <div class="metric"><b>252k</b><span>7-card hands evaluated per second</span></div>
-      <div class="metric"><b>76</b><span>deterministic tests</span></div>
-    </section>
-
-    <!-- How it works -->
-    <section class="wrap how">
-      <div class="how-card reveal">
-        <div class="how-icon"><svg viewBox="0 0 24 24"><path d="M8 3h8a2 2 0 012 2v3h-6a2 2 0 00-2 2v1H6a2 2 0 01-2-2V7a4 4 0 014-4zm2 2.2a1 1 0 100 2 1 1 0 000-2zM16 21H8a2 2 0 01-2-2v-3h6a2 2 0 002-2v-1h4a2 2 0 012 2v2a4 4 0 01-4 4zm-2-2.2a1 1 0 100-2 1 1 0 000 2z"/></svg></div>
-        <h3>Pure Python engine</h3>
-        <p>Standard library only, no I/O. Rules are plain functions; a hand is an object you feed actions to.</p>
-      </div>
-      <div class="how-card reveal">
-        <div class="how-icon"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zm0 2.3L5 8.1v7.8l7 3.8 7-3.8V8.1l-7-3.8zM8 9.5h2.2l.8 3.6.9-3.6h1.3l.9 3.6.8-3.6H17l-1.8 5h-1.5l-.9-3.3-.9 3.3h-1.5L8 9.5z"/></svg></div>
-        <h3>Compiled to WebAssembly</h3>
-        <p>Pyodide runs CPython in the browser. The page ships the package as a 30&nbsp;KB zip and imports it.</p>
-      </div>
-      <div class="how-card reveal">
-        <div class="how-icon"><svg viewBox="0 0 24 24"><path d="M4 19h16v2H4v-2zM5 10h3v7H5v-7zm5.5-4h3v11h-3V6zM16 13h3v4h-3v-4z"/></svg></div>
-        <h3>Measured, not assumed</h3>
-        <p>House edges are computed with the engine's own rules: that is how a rounding bug that paid the player was caught.</p>
-      </div>
+    <section class="wrap facts">
+      <header class="facts-head reveal">
+        <h2>Measured, not assumed</h2>
+        <p>Every edge on this page comes from the engine's own rules. That is how it caught a rounding bug that was paying the player.</p>
+      </header>
+      <div class="fact reveal"><span data-chip="green" data-text="10M" data-size="48"></span><p><b>10 million</b>blackjack rounds simulated</p></div>
+      <div class="fact reveal"><span data-chip="blue" data-text="252k" data-size="42"></span><p><b>252,000</b>seven-card hands a second</p></div>
+      <div class="fact reveal"><span data-chip="red" data-text="76" data-size="60"></span><p><b>76 tests</b>all deterministic</p></div>
+      <div class="fact reveal"><span data-chip="black" data-text="0" data-size="70"></span><p><b>No dependencies</b>only the standard library</p></div>
     </section>
 
     <!-- Equity -->
-    <section id="equity" class="section">
+    <section id="equity" class="section tone-green">
       <div class="wrap">
         <header class="section-head reveal">
-          <span class="eyebrow">01 &mdash; Poker equity</span>
           <h2>How often does your hand win?</h2>
-          <p>Pick two hole cards and, if you like, a board. The engine deals random hands to the opponents,
-            completes the board and counts how often you win: the same Monte Carlo its bots rely on.</p>
+          <p>Pick two cards and, if you like, a board. The engine deals thousands of random hands against you and counts
+            how many you win. Its bots think the same way.</p>
         </header>
 
-        <div class="equity-grid">
-          <div class="panel reveal">
+        <div class="eq-table reveal">
+          <div class="eq-felt">
             <div class="slots">
-              <div class="slot-group"><span class="label">Your hand</span><div id="hand-slots" class="slot-row"></div></div>
-              <div class="slot-group"><span class="label">Board <em>(optional)</em></span><div id="board-slots" class="slot-row"></div></div>
+              <div class="slot-group board-group"><span class="label">Board <em>optional</em></span><div id="board-slots" class="slot-row"></div></div>
+              <div class="slot-group hand-group"><span class="label">Your hand</span><div id="hand-slots" class="slot-row"></div></div>
             </div>
+            <div class="result">
+              <div class="gauge">
+                <span class="gauge-chip" id="gauge-chip"></span>
+                <svg class="gauge-ring" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle class="track" cx="60" cy="60" r="52"></circle>
+                  <circle class="value" id="eq-ring" cx="60" cy="60" r="52"></circle>
+                  <circle class="fair" id="eq-fair" cx="60" cy="60" r="52"></circle>
+                </svg>
+                <div class="gauge-label"><b id="eq-value">&ndash;</b><span>equity</span></div>
+              </div>
+              <div class="result-detail" id="eq-detail">Pick two cards to start.</div>
+            </div>
+          </div>
+          <div class="eq-tray">
             <div id="deck" class="deck" aria-label="Deck: click a card to add it"></div>
             <div class="toolbar">
               <label class="field">Opponents
@@ -119,144 +152,125 @@
               <label class="field">Samples
                 <select id="eq-samples"><option value="5000">5,000</option><option value="20000" selected>20,000</option><option value="50000">50,000</option></select>
               </label>
-              <span class="spacer"></span>
-              <button id="eq-random" class="btn btn-ghost btn-sm">Random hand</button>
-              <button id="eq-clear" class="btn btn-ghost btn-sm">Clear</button>
-              <button id="eq-run" class="btn btn-gold btn-sm" disabled>Compute equity</button>
+              <p class="fine"><span class="key key-gold"></span>your fair share <span class="key key-green"></span>your equity. A tie counts as half a win.</p>
+              <div class="toolbar-buttons">
+                <button id="eq-clear" class="btn btn-dark btn-sm">Clear</button>
+                <button id="eq-random" class="btn btn-dark btn-sm">Random hand</button>
+                <button id="eq-run" class="btn btn-play btn-sm" disabled>Compute equity</button>
+              </div>
             </div>
           </div>
-
-          <aside class="panel result reveal">
-            <div class="gauge">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="track" cx="60" cy="60" r="52"></circle>
-                <circle class="value" id="eq-ring" cx="60" cy="60" r="52"></circle>
-                <circle class="fair" id="eq-fair" cx="60" cy="60" r="52"></circle>
-              </svg>
-              <div class="gauge-label"><b id="eq-value">&ndash;</b><span>equity</span></div>
-            </div>
-            <div class="result-detail" id="eq-detail">Pick two cards to start.</div>
-            <p class="fine"><span class="key key-gold"></span>fair share (1 / players) &nbsp; <span class="key key-green"></span>your equity. Ties count as half a win.</p>
-          </aside>
         </div>
 
-        <div class="panel wide reveal">
-          <div class="panel-head">
-            <div>
-              <h3>Why the bot levels play differently</h3>
-              <p>The same equity, estimated 40 times per level. A Rookie uses 40 samples, a Shark 650: fewer samples,
-                a noisier view of its own hand, and noisier decisions.</p>
+        <div class="panel spread reveal">
+          <div class="spread-copy">
+            <h3>Why some bots play better</h3>
+            <p>Each bot looks at the same hand 40 times. Rookie deals only 40 samples each time, so its guesses are all
+              over the place. Sharp deals 650 and lands close to the truth.</p>
+          </div>
+          <div class="spread-chart">
+            <div class="chart-box"><canvas id="spread-chart"></canvas></div>
+            <div class="spread-bots" aria-hidden="true">
+              <span><img src="assets/art/bot-spar.svg" alt="">Rookie</span><span><img src="assets/art/bot-hall.svg" alt="">Casual</span>
+              <span><img src="assets/art/bot-tank.svg" alt="">Shark</span><span><img src="assets/art/bot-dojo.svg" alt="">Sharp</span>
             </div>
           </div>
-          <div class="chart-box"><canvas id="spread-chart"></canvas></div>
         </div>
       </div>
     </section>
 
     <!-- Play -->
-    <section id="play" class="section alt">
+    <section id="play" class="section play-room" data-bot="dojo">
       <div class="wrap">
         <header class="section-head reveal">
-          <span class="eyebrow">02 &mdash; Heads-up no-limit Hold'em</span>
           <h2>Play against the bots</h2>
-          <p>Blinds 5/10, 1,000 chips each. The engine validates every move, yours and the bot's, with the same rules.
-            When a hand ends you see the equity the bot believed it had at each decision.</p>
+          <p>Heads-up Hold'em, blinds 5/10, 1,000 chips each. When the hand ends you see how strong the bot thought it was at every decision.</p>
         </header>
-
-        <div class="play-bar reveal">
-          <div class="levels" id="levels" role="radiogroup" aria-label="Opponent">
-            <button data-level="beginner" role="radio"><b>Rookie</b><span>40 samples</span></button>
-            <button data-level="casual" role="radio"><b>Casual</b><span>120 samples</span></button>
-            <button data-level="advanced" role="radio"><b>Sharp</b><span>320 samples</span></button>
-            <button data-level="expert" role="radio" class="active"><b>Shark</b><span>650 samples</span></button>
-          </div>
-          <button id="play-start" class="btn btn-gold" disabled>Deal me in</button>
+        <div class="levels reveal" id="levels" role="radiogroup" aria-label="Opponent">
+            <button data-level="beginner" data-bot="spar" role="radio" class="bot-spar">
+              <img src="assets/art/bot-spar.svg" alt=""><span><b>Rookie</b><small>40 samples</small></span></button>
+            <button data-level="casual" data-bot="hall" role="radio" class="bot-hall">
+              <img src="assets/art/bot-hall.svg" alt=""><span><b>Casual</b><small>120 samples</small></span></button>
+            <button data-level="advanced" data-bot="tank" role="radio" class="bot-tank">
+              <img src="assets/art/bot-tank.svg" alt=""><span><b>Shark</b><small>320 samples</small></span></button>
+            <button data-level="expert" data-bot="dojo" role="radio" class="bot-dojo active">
+              <img src="assets/art/bot-dojo.svg" alt=""><span><b>Sharp</b><small>650 samples</small></span></button>
         </div>
 
         <div class="play-grid reveal">
-          <div class="table-wrap">
-            <div id="table-empty" class="table-empty">
-              <img src="assets/mark.svg" alt="" width="54" height="60">
-              <p>Choose an opponent and deal a hand.</p>
+          <div class="stage">
+            <div id="table-empty" class="felt table-empty">
+              <img id="empty-bot" src="assets/art/bot-dojo.svg" alt="">
+              <h3><span id="empty-name">Sharp</span> is waiting for you</h3>
+              <button id="play-start" class="btn btn-play" disabled>Deal me in</button>
             </div>
             <div id="table" class="poker-table hidden">
-              <div class="seat seat-top">
-                <div class="avatar bot" id="bot-avatar">S</div>
-                <div class="seat-info"><span class="seat-name" id="bot-name">Bot</span><span class="stack" id="bot-chips"></span></div>
-                <span class="dealer" id="bot-button">D</span>
-              </div>
-              <div class="hole" id="bot-cards"></div>
-              <div class="bet-chip" id="bot-bet"></div>
-
               <div class="felt">
+                <div class="seat seat-top">
+                  <img class="bot-face" id="bot-avatar" src="assets/art/bot-dojo.svg" alt="">
+                  <div class="seat-info"><span class="seat-name" id="bot-name">Bot</span><span class="stack" id="bot-chips"></span></div>
+                  <span class="dealer" id="bot-button">D</span>
+                </div>
+                <div class="hand-row"><div class="hole" id="bot-cards"></div><div class="bet-chip" id="bot-bet"></div></div>
                 <div class="board" id="play-board"></div>
                 <div class="pot"><span>Pot</span> <b id="pot"></b></div>
-              </div>
-
-              <div class="bet-chip" id="my-bet"></div>
-              <div class="hole" id="my-cards"></div>
-              <div class="seat seat-bottom">
-                <div class="avatar me">You</div>
-                <div class="seat-info"><span class="seat-name">You</span><span class="stack" id="my-chips"></span></div>
-                <span class="dealer" id="my-button">D</span>
+                <div class="hand-row"><div class="hole mine" id="my-cards"></div><div class="bet-chip" id="my-bet"></div></div>
+                <div class="seat seat-bottom">
+                  <span class="avatar me" data-chip="gold" data-text="You" data-size="52"></span>
+                  <div class="seat-info"><span class="seat-name">You</span><span class="stack" id="my-chips"></span></div>
+                  <span class="dealer" id="my-button">D</span>
+                </div>
               </div>
               <div class="outcome" id="outcome" aria-live="polite"></div>
               <div class="actions" id="actions"></div>
             </div>
           </div>
           <aside class="panel log-panel">
-            <h3>Hand history</h3>
-            <ol class="log" id="log"><li class="muted">No hands yet.</li></ol>
+            <div class="log-head"><h3>Hand history</h3><button id="play-new" class="btn btn-dark btn-sm hidden">New match</button></div>
+            <ol class="log" id="log"><li class="muted">Your hands will show up here.</li></ol>
           </aside>
         </div>
       </div>
     </section>
 
     <!-- House edge -->
-    <section id="edge" class="section">
+    <section id="edge" class="section tone-red">
       <div class="wrap">
         <header class="section-head reveal">
-          <span class="eyebrow">03 &mdash; House edge</span>
-          <h2>Computed exactly, not copied from a textbook</h2>
-          <p>Player return per unit bet, measured with the engine's own rule functions: exact enumeration where the
-            game allows it, 10 million simulated rounds where it does not.</p>
+          <h2>What the house really keeps</h2>
+          <p>How much you lose, on average, for every chip you bet. Exact where every deal can be counted, and measured over
+            10 million rounds where it can't.</p>
         </header>
         <div id="edge-table" class="edge-grid reveal"></div>
 
-        <div class="panel wide reveal">
-          <div class="panel-head">
-            <div>
-              <span class="badge">Finding</span>
-              <h3>The bug the numbers found</h3>
-              <p>Baccarat charges 5% on Banker wins, in whole chips. Rounded <em>down</em>, Banker bets of 5 to 19 chips paid
-                no commission at all and returned <b class="gold">+1.24%</b> to the player: betting small on Banker beat
-                the house. The engine now rounds up, and no bet size favours the player.</p>
+        <div class="panel finding reveal" id="finding">
+          <div class="finding-copy">
+            <h3>The bug the numbers found</h3>
+            <p>Baccarat keeps 5% of a Banker win, in whole chips. The engine used to round that <em>down</em>, so on bets of 5
+              to 19 chips the house kept nothing and the player came out <b class="gold">1.24%</b> ahead. Now it rounds up.</p>
+            <div class="slider-row">
+              <label for="bac-bet">Bet on the Banker <b><span id="bac-bet-value">10</span> chips</b></label>
+              <input id="bac-bet" type="range" min="5" max="200" value="10">
             </div>
-          </div>
-          <div class="slider-row">
-            <label for="bac-bet">Banker bet <b id="bac-bet-value">10</b> chips</label>
-            <input id="bac-bet" type="range" min="5" max="200" value="10">
             <div class="compare">
-              <div><span>Old rule</span><b id="bac-old">&ndash;</b></div>
-              <div><span>Engine</span><b id="bac-new">&ndash;</b></div>
+              <div><span>Before</span><b id="bac-old">&ndash;</b><small id="bac-old-fee"></small></div>
+              <div><span>Now</span><b id="bac-new">&ndash;</b><small id="bac-new-fee"></small></div>
             </div>
           </div>
           <div class="chart-box"><canvas id="baccarat-chart"></canvas></div>
         </div>
 
         <div class="two-col">
-          <div class="panel reveal">
-            <h3>Blackjack basic strategy, derived</h3>
-            <p class="muted">Dynamic programming over every hand state. 6 decks, S17, DAS, 3:2. Rows: your hand; columns:
-              the dealer's upcard.</p>
+          <div class="panel reveal" id="strategy-panel">
+            <h3>The right move, every time</h3>
+            <p class="muted">Blackjack basic strategy, worked out by the engine. Your hand on the left, the dealer's card on top.</p>
             <div class="tabs" id="strategy-tabs" role="tablist"></div>
             <div id="strategy" class="strategy"></div>
             <div class="legend" id="strategy-legend"></div>
           </div>
           <div class="panel reveal">
-            <h3>Card counting: +0.50% per true count</h3>
-            <p class="muted">10 million rounds in a 6-deck shoe. The player's edge at each Hi-Lo true count, with its 95%
-              confidence interval. It turns positive at about +0.3.</p>
+            <h3>Counting cards works</h3>
+            <p class="muted">Each point of the Hi-Lo true count is worth +0.50% to the player. From about +0.3 on, you are the favourite.</p>
             <div class="chart-box short"><canvas id="hilo-chart"></canvas></div>
           </div>
         </div>
@@ -264,42 +278,35 @@
     </section>
 
     <!-- Kelly -->
-    <section id="kelly" class="section alt">
+    <section id="kelly" class="section tone-black">
       <div class="wrap">
         <header class="section-head reveal">
-          <span class="eyebrow">04 &mdash; Bet sizing</span>
-          <h2>Kelly: grow fastest, or survive?</h2>
-          <p>A Hi-Lo counter with 1,000 table minimums bets the Kelly fraction <code>edge / variance</code> of the bankroll
-            when the count is favourable, and the minimum otherwise. Rounds are resampled from the 10 million simulated
-            ones, and every strategy faces the same rounds.</p>
+          <h2>Bet big or stay alive?</h2>
+          <p>A card counter starts with 1,000 table minimums and bets a Kelly fraction, <code>edge / variance</code>, when the count is
+            good. Four players face exactly the same cards. See who is left standing.</p>
         </header>
-        <div class="panel wide reveal">
-          <div class="toolbar">
-            <label class="field grow">Your Kelly fraction <b id="kelly-fraction-value">0.25&times;</b>
+        <div id="kelly-table" class="kelly-cards reveal"></div>
+        <div class="panel reveal">
+          <div class="toolbar kelly-bar">
+            <label class="field grow"><span>Your Kelly fraction <b id="kelly-fraction-value">0.25&times;</b></span>
               <input id="kelly-fraction" type="range" min="0.1" max="2" step="0.05" value="0.25">
             </label>
             <label class="field">Rounds
               <select id="kelly-rounds"><option value="10000">10,000</option><option value="50000" selected>50,000</option><option value="100000">100,000</option></select>
             </label>
-            <label class="field">Paths
+            <label class="field">Players of each kind
               <select id="kelly-paths"><option value="200">200</option><option value="500" selected>500</option><option value="1000">1,000</option></select>
             </label>
-            <button id="kelly-run" class="btn btn-gold btn-sm">Simulate</button>
+            <button id="kelly-run" class="btn btn-play btn-sm">Simulate</button>
           </div>
           <div class="chart-box tall"><canvas id="kelly-chart"></canvas></div>
-          <div id="kelly-table" class="kelly-table"></div>
+          <p class="note" id="kelly-note"></p>
         </div>
-      </div>
-    </section>
-
-    <!-- Closing -->
-    <section class="cta wrap reveal">
-      <img src="assets/mark.svg" alt="" width="44" height="48">
-      <h2>Read the code, run the numbers.</h2>
-      <p>Everything on this page comes from one MIT-licensed repository: the engine, the simulations and this site.</p>
-      <div class="hero-cta center">
-        <a class="btn btn-gold" href="https://github.com/Bruno4678/ace-royale-engine">View on GitHub</a>
-        <a class="btn btn-outline" href="https://github.com/Bruno4678/ace-royale-engine#quant-results">Read the results</a>
+        <div class="panel code-strip reveal">
+          <div><h3>Read the code, run the numbers</h3><p class="muted">The engine, the simulations and this page live in one repository.</p></div>
+          <div class="code-buttons"><a class="btn btn-play btn-sm" href="https://github.com/Bruno4678/ace-royale-engine">View on GitHub</a>
+          <a class="btn btn-dark btn-sm" href="https://github.com/Bruno4678/ace-royale-engine#quant-results">Read the results</a></div>
+        </div>
       </div>
     </section>
   </main>
@@ -314,6 +321,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+  <script src="art.js"></script>
   <script src="cards.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>

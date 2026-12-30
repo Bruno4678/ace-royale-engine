@@ -1,19 +1,19 @@
 // Chart.js defaults and small helpers shared by every chart on the page.
 
 const PALETTE = {
-  green: "#4cc38a",
-  gold: "#d9b26a",
-  grey: "#8a9a92",
-  blue: "#6ea8fe",
+  green: "#2fd38c",
+  gold: "#ffc93c",
+  grey: "#aebbb5",
+  blue: "#6aa0ff",
   red: "#d2524a",
-  text: "#f4f1ea",
-  muted: "#9aa8a0",
-  grid: "rgba(255, 255, 255, 0.06)",
+  text: "#f3f6f2",
+  muted: "#a9c0b5",
+  grid: "rgba(255, 255, 255, 0.07)",
 };
 
 if (window.Chart) {
   Chart.defaults.font.family = "Inter, system-ui, sans-serif";
-  Chart.defaults.font.size = 12;
+  Chart.defaults.font.size = 13;
   Chart.defaults.color = PALETTE.muted;
   Chart.defaults.borderColor = PALETTE.grid;
   Chart.defaults.maintainAspectRatio = false;
@@ -22,8 +22,8 @@ if (window.Chart) {
   Chart.defaults.plugins.legend.labels.boxHeight = 7;
   Chart.defaults.plugins.legend.labels.padding = 16;
   Object.assign(Chart.defaults.plugins.tooltip, {
-    backgroundColor: "#0d1310", borderColor: "rgba(217, 178, 106, 0.35)", borderWidth: 1,
-    titleColor: PALETTE.text, bodyColor: PALETTE.text, padding: 10, cornerRadius: 10,
+    backgroundColor: "#07120d", borderColor: "#ddb15c", borderWidth: 2,
+    titleColor: PALETTE.text, bodyColor: PALETTE.text, padding: 12, cornerRadius: 12,
   });
 }
 

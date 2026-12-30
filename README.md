@@ -49,8 +49,8 @@ equity against pot odds.
 |---|---|---|
 | `beginner` | Rookie | 40 |
 | `casual` | Casual | 120 |
-| `advanced` | Sharp | 320 |
-| `expert` | Shark | 650 |
+| `advanced` | Shark | 320 |
+| `expert` | Sharp | 650 |
 
 The tests pit each level against the one below over hundreds of seeded hands
 and check that the stronger level comes out ahead.

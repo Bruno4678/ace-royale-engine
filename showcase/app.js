@@ -16,12 +16,16 @@ function setupChrome() {
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // Fade sections in as they scroll into view.
+  paintHands();
+  paintChips();
+  $("gauge-chip").innerHTML = chipSvg("silver", "", ["#0c2f22", "#08251b"]);
+
+  // Slide sections in just before they scroll into view.
   const reveal = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (e.isIntersecting) { e.target.classList.add("in"); reveal.unobserve(e.target); }
     }
-  }, { rootMargin: "0px 0px -8% 0px" });
+  }, { rootMargin: "0px 0px 30% 0px" });   // ahead of the scroll, so nobody meets an empty section
   document.querySelectorAll(".reveal").forEach((el) => reveal.observe(el));
 
   // Highlight the nav link of the section on screen.
@@ -32,15 +36,6 @@ function setupChrome() {
     }
   }, { rootMargin: "-45% 0px -50% 0px" });
   document.querySelectorAll("section[id]").forEach((el) => spy.observe(el));
-
-  // A royal flush fanned out in the hero.
-  const fan = $("hero-fan");
-  [110, 111, 112, 113, 101].forEach((c, i) => {
-    const el = cardEl(c);
-    el.style.transform = `rotate(${(i - 2) * 11}deg)`;
-    el.style.animationDelay = `${0.1 + i * 0.08}s`;
-    fan.appendChild(el);
-  });
 }
 
 // --------------------------------------------------------------- engine
@@ -61,9 +56,16 @@ async function loadEngine() {
     const version = pyodide.runPython("import sys; sys.version.split()[0]");
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     setStatus("ready", `Engine ready: Python ${version} running in your browser (loaded in ${seconds}s)`);
-    document.querySelectorAll("#eq-run, #play-start").forEach((b) => (b.disabled = false));
+    $("play-start").disabled = false;
     updateEquityButton();
     drawBaccarat();
+    // Play a first hand when the table comes near, so nobody finds it empty.
+    const first = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      first.disconnect();
+      if (!$("eq-run").disabled) runEquity();
+    }, { rootMargin: "0px 0px 40% 0px" });
+    first.observe($("equity"));
   } catch (err) {
     console.error(err);
     setStatus("error", "Could not load the Python engine: " + err.message);
@@ -178,12 +180,33 @@ async function runEquity() {
       `${samples.toLocaleString("en-US")} samples &middot; ${secs.toFixed(2)}s</span>`;
 
     await gauge.settled();      // let the ring finish before the next heavy job
-    drawSpread(py("level_spread", hand, board, opponents, 40), p);
+    updateEquityButton();
+    await runSpread(hand, board, opponents, p);
   } catch (err) {
     gauge.reset();
     $("eq-detail").textContent = err.message;
   }
   updateEquityButton();
+}
+
+// Each level guesses the same equity 40 times. One round of guesses per frame, so the
+// dots land on the chart one by one instead of freezing the page for seconds.
+const SPREAD_RUNS = 40;
+let spreadJob = 0;
+
+async function runSpread(hand, board, opponents, reference) {
+  const job = ++spreadJob;
+  let chart = null, series = [];
+  for (let run = 0; run < SPREAD_RUNS && job === spreadJob; run++) {
+    const levels = Object.values(py("level_spread", hand, board, opponents, 1));
+    if (!chart) {
+      chart = drawSpread(levels, reference);
+      series = chart.data.datasets.slice(0, levels.length);
+    }
+    levels.forEach((level, i) => series[i].data.push({ x: i + (Math.random() - 0.5) * 0.5, y: 100 * level.estimates[0] }));
+    chart.update("none");
+    await nextFrame();
+  }
 }
 
 const RING = 2 * Math.PI * 52;   // circumference of the gauge circles
@@ -234,34 +257,27 @@ const gauge = (() => {
   };
 })();
 
-function drawSpread(spread, reference) {
-  const keys = Object.keys(spread);
-  const colours = [PALETTE.grey, PALETTE.blue, PALETTE.green, PALETTE.gold];
-  const datasets = keys.map((key, i) => ({
-    label: `${spread[key].name} (${spread[key].samples} samples)`,
-    data: spread[key].estimates.map((y) => ({ x: i + (Math.random() - 0.5) * 0.5, y: 100 * y })),
-    backgroundColor: colours[i] + "bb",
-    pointRadius: 4,
-    pointHoverRadius: 6,
+function drawSpread(levels, reference) {
+  const colours = ["#3fd6b8", "#e0a94a", "#4db8ea", "#8fa2ff"];
+  const datasets = levels.map((level, i) => ({
+    label: `${level.name} (${level.samples} samples)`, data: [],
+    backgroundColor: colours[i] + "cc", pointRadius: 5, pointHoverRadius: 7,
   }));
   datasets.push({
-    type: "line",
-    label: "precise estimate",
-    data: [{ x: -0.5, y: 100 * reference }, { x: keys.length - 0.5, y: 100 * reference }],
-    borderColor: PALETTE.text,
-    borderDash: [5, 4],
-    borderWidth: 1.5,
-    pointRadius: 0,
+    type: "line", label: "precise estimate",
+    data: [{ x: -0.5, y: 100 * reference }, { x: levels.length - 0.5, y: 100 * reference }],
+    borderColor: PALETTE.gold, borderDash: [7, 5], borderWidth: 2.5, pointRadius: 0,
   });
-  drawChart($("spread-chart"), {
+  const centre = Math.round(100 * reference);
+  return drawChart($("spread-chart"), {
     type: "scatter",
     data: { datasets },
     options: {
-      plugins: { legend: { position: "bottom" } },
+      plugins: { legend: { display: false } },
       scales: {
-        x: axis("", { min: -0.6, max: keys.length - 0.4,
-          ticks: { stepSize: 1, callback: (v) => (Number.isInteger(v) ? spread[keys[v]]?.name ?? "" : "") } }),
-        y: axis("Estimated equity (%)"),
+        x: { min: -0.5, max: levels.length - 0.5, ticks: { display: false }, grid: { display: false }, border: { display: false } },
+        y: axis("", { suggestedMin: Math.max(0, centre - 22), suggestedMax: Math.min(100, centre + 22),
+          afterFit: (scale) => { scale.width = 52; }, ticks: { callback: (v) => `${v}%` } }),
       },
     },
   });
@@ -278,10 +294,9 @@ let shownHand = null;
 function renderTable(s) {
   $("table").classList.remove("hidden");
   $("table-empty").classList.add("hidden");
-  $("play-start").textContent = "New match";
+  $("play-new").classList.remove("hidden");
   const bot = s.bot_name;
   $("bot-name").textContent = bot;
-  $("bot-avatar").textContent = bot[0];
   $("bot-chips").textContent = s.chips[bot];
   $("my-chips").textContent = s.chips.You;
   $("bot-button").style.visibility = s.button === bot ? "visible" : "hidden";
@@ -345,14 +360,14 @@ function renderActions(s) {
     return b;
   };
   if (s.finished) {
-    button("Next hand", "btn btn-gold", () => playStep("match_next_hand"));
+    button("Next hand", "btn btn-play btn-sm", () => playStep("match_next_hand"));
     return;
   }
   if (!s.my_turn) return;
   const a = s.actions;
-  if (a.fold && !a.check) button("Fold", "btn btn-ghost btn-sm", () => playStep("match_act", "fold", 0));
-  if (a.check) button("Check", "btn btn-ghost btn-sm", () => playStep("match_act", "check", 0));
-  if (a.call) button(`Call ${a.call.amount}`, "btn btn-ghost btn-sm", () => playStep("match_act", "call", 0));
+  if (a.fold && !a.check) button("Fold", "btn btn-dark btn-sm", () => playStep("match_act", "fold", 0));
+  if (a.check) button("Check", "btn btn-dark btn-sm", () => playStep("match_act", "check", 0));
+  if (a.call) button(`Call ${a.call.amount}`, "btn btn-dark btn-sm", () => playStep("match_act", "call", 0));
 
   const kind = a.raise ? "raise" : (a.bet ? "bet" : null);
   if (!kind) return;
@@ -370,19 +385,19 @@ function renderActions(s) {
   const presets = [["½ pot", 0.5], ["Pot", 1]];
   presets.forEach(([label, f]) => {
     const b = document.createElement("button");
-    b.className = "btn btn-ghost btn-sm";
+    b.className = "btn btn-dark btn-sm";
     b.textContent = label;
     b.onclick = () => (input.value = clamp(s.bets.You + toCall + f * potAfterCall));
     wrap.appendChild(b);
   });
   const allIn = document.createElement("button");
-  allIn.className = "btn btn-ghost btn-sm";
+  allIn.className = "btn btn-dark btn-sm";
   allIn.textContent = "All-in";
   allIn.onclick = () => (input.value = max);
   wrap.appendChild(allIn);
   wrap.appendChild(input);
   const go = document.createElement("button");
-  go.className = "btn btn-gold btn-sm";
+  go.className = "btn btn-play btn-sm";
   go.textContent = kind === "raise" ? "Raise to" : "Bet";
   go.onclick = () => playStep("match_act", kind, clamp(Number(input.value)));
   wrap.appendChild(go);
@@ -433,21 +448,22 @@ async function playStep(name, ...args) {
 function renderEdgeTable() {
   const bj = RESULTS.blackjack_shoe, bac = RESULTS.baccarat, tc = RESULTS.three_card;
   const rows = [
-    ["Blackjack", "Basic strategy", bj.return, `&plusmn;${pct(bj.ci95)}`, "6 decks, S17, DAS, 3:2 \u00b7 10M rounds"],
-    ["Baccarat", "Banker", bac.return_per_chip.banker, "", "Exact, 8-deck shoe, multiples of 20"],
-    ["Baccarat", "Player", bac.return_per_chip.player, "", "Exact enumeration"],
-    ["Baccarat", "Tie (8:1)", bac.return_per_chip.tie, "", "Exact enumeration"],
-    ["Three Card Poker", "Ante / Play", tc.ante_play_ev_per_ante, "", "Optimal play: Q-6-4 or better \u00b7 exact"],
-    ["Three Card Poker", "Pair Plus", tc.pair_plus_ev, "", "1-4-6-30-40 paytable \u00b7 exact"],
+    ["black", "101,211", "Blackjack", "Basic strategy", bj.return, `10M rounds, &plusmn;${pct(bj.ci95)}`],
+    ["red", "309,413", "Baccarat", "Banker", bac.return_per_chip.banker, "Exact, bets in multiples of 20"],
+    ["red", "309,413", "Baccarat", "Player", bac.return_per_chip.player, "Exact"],
+    ["amber", "112,306,404", "Three Card Poker", "Pair Plus", tc.pair_plus_ev, "Exact, 1-4-6-30-40 paytable"],
+    ["amber", "112,306,404", "Three Card Poker", "Ante and Play", tc.ante_play_ev_per_ante, "Exact, playing Q-6-4 or better"],
+    ["red", "309,413", "Baccarat", "Tie, 8 to 1", bac.return_per_chip.tie, "Exact"],
   ];
   // Meter on a square-root scale, so -0.4% and -14% both stay readable.
-  const worst = Math.sqrt(Math.max(...rows.map((r) => -r[2])));
-  $("edge-table").innerHTML = rows.map(([game, bet, edge, extra, how]) =>
-    `<div class="edge-card"><span class="game">${game}</span><span class="bet">${bet}</span>` +
-    `<span class="val">${pct(edge)} <small>${extra}</small></span>` +
+  const worst = Math.sqrt(Math.max(...rows.map((r) => -r[4])));
+  $("edge-table").innerHTML = rows.map(([tone, hand, game, bet, edge, how]) =>
+    `<div class="edge-card tone-${tone}"><span class="edge-hand" data-hand="${hand}"></span><span class="edge-game">${game}</span><b class="edge-bet">${bet}</b>` +
+    `<span class="edge-val">${pct(edge)}</span>` +
     `<span class="meter"><i style="width:${(100 * Math.sqrt(-edge) / worst).toFixed(1)}%"></i></span>` +
-    `<span class="src">${how}</span></div>`
+    `<span class="edge-how">${how}</span></div>`
   ).join("");
+  paintHands($("edge-table"));
 }
 
 let baccaratRows = null;
@@ -460,9 +476,9 @@ function drawBaccarat() {
     data: {
       labels: baccaratRows.map((r) => r.bet),
       datasets: [
-        { label: "rounded down (old rule)", data: baccaratRows.map((r) => 100 * r.down), borderColor: PALETTE.gold, pointRadius: 0, borderWidth: 2 },
-        { label: "rounded up (engine)", data: baccaratRows.map((r) => 100 * r.up), borderColor: PALETTE.green, pointRadius: 0, borderWidth: 2 },
-        { label: "your bet", data: [], showLine: false, pointRadius: 7, pointBackgroundColor: PALETTE.text, borderColor: PALETTE.green, borderWidth: 3 },
+        { label: "Before, rounded down", data: baccaratRows.map((r) => 100 * r.down), borderColor: PALETTE.gold, pointRadius: 0, borderWidth: 3 },
+        { label: "Now, rounded up", data: baccaratRows.map((r) => 100 * r.up), borderColor: PALETTE.green, pointRadius: 0, borderWidth: 3 },
+        { label: "Your bet", data: [], showLine: false, pointRadius: 7, pointBackgroundColor: PALETTE.text, borderColor: PALETTE.green, borderWidth: 3 },
       ],
     },
     options: {
@@ -474,7 +490,7 @@ function drawBaccarat() {
       },
       scales: {
         x: axis("Banker bet (chips)", { ticks: { maxTicksLimit: 12 } }),
-        y: axis("Player return per chip (%)", { suggestedMin: -8, suggestedMax: 2 }),
+        y: axis("Player return (%)", { suggestedMin: -8, suggestedMax: 2 }),
       },
     },
   });
@@ -484,6 +500,9 @@ function drawBaccarat() {
 function updateBaccaratSlider() {
   const bet = Number($("bac-bet").value);
   $("bac-bet-value").textContent = bet;
+  const fee = (n) => (n === 0 ? "House keeps nothing" : `House keeps ${n} chip${n > 1 ? "s" : ""}`);
+  $("bac-old-fee").textContent = fee(Math.floor(bet * 0.05 + 1e-9));
+  $("bac-new-fee").textContent = fee(Math.ceil(bet * 0.05 - 1e-9));
   if (!baccaratRows) return;
   const r = baccaratRows[bet - 5];
   const show = (id, x) => {
@@ -573,10 +592,10 @@ function drawHiLo() {
     type: "scatter",
     data: {
       datasets: [
-        { label: "simulated edge (95% CI)", data: points, backgroundColor: PALETTE.green, pointRadius: 5 },
-        { type: "line", label: `fit: ${(100 * k.edge_slope).toFixed(2)}% per point, break-even at ${k.breakeven_true_count.toFixed(1)}`,
+        { label: "Simulated edge, 95% interval", data: points, backgroundColor: PALETTE.green, pointRadius: 6 },
+        { type: "line", label: `+${(100 * k.edge_slope).toFixed(2)}% per point`,
           data: xs.map((x) => ({ x, y: 100 * (k.edge_intercept + k.edge_slope * x) })),
-          borderColor: PALETTE.gold, borderWidth: 1.5, pointRadius: 0 },
+          borderColor: PALETTE.gold, borderWidth: 2.5, pointRadius: 0 },
       ],
     },
     options: {
@@ -666,7 +685,7 @@ function runKelly() {
   const paths = Number($("kelly-paths").value);
   const k = RESULTS.kelly, table = RESULTS.kelly_rounds;
   const strategies = [0, 0.5, 1, custom];
-  const names = ["Flat (minimum bet)", "Half Kelly", "Full Kelly", `Your choice (${custom}x Kelly)`];
+  const names = ["Always the minimum", "Half Kelly", "Full Kelly", `Yours, ${custom.toFixed(2)}\u00d7`];
   const colours = [PALETTE.grey, PALETTE.green, PALETTE.gold, PALETTE.blue];
 
   if (kellyWorker) kellyWorker.terminate();
@@ -694,8 +713,8 @@ function drawKelly(results, names, colours, rounds, paths) {
   results.forEach((r, i) => {
     datasets.push({ label: `${names[i]} 5%`, data: r.bands.map((b) => floor(b[0])), borderWidth: 0, pointRadius: 0, fill: false });
     datasets.push({ label: `${names[i]} 95%`, data: r.bands.map((b) => floor(b[2])), borderWidth: 0, pointRadius: 0,
-      fill: "-1", backgroundColor: colours[i] + "16" });
-    datasets.push({ label: names[i], data: r.bands.map((b) => floor(b[1])), borderColor: colours[i], borderWidth: 2.5, pointRadius: 0 });
+      fill: "-1", backgroundColor: colours[i] + "1c" });
+    datasets.push({ label: names[i], data: r.bands.map((b) => floor(b[1])), borderColor: colours[i], borderWidth: 3, pointRadius: 0 });
   });
   drawChart($("kelly-chart"), {
     type: "line",
@@ -710,37 +729,53 @@ function drawKelly(results, names, colours, rounds, paths) {
       },
       scales: {
         x: axis("Rounds", { ticks: { maxTicksLimit: 8, callback: function (v) { return fmtInt(this.getLabelForValue(v)); } } }),
-        y: axis("Bankroll (table minimums, log scale)", { type: "logarithmic", min: 1 }),
+        y: axis("Bankroll, log scale", { type: "logarithmic", min: 1,
+          ticks: { callback: (v) => (/^[13]0*$/.test(String(v)) ? fmtInt(v) : "") } }),
       },
     },
   });
-  $("kelly-table").innerHTML = `<table><tr><th>Strategy</th><th>Median final</th><th>5% / 95%</th><th>Risk of ruin</th><th>Ever halved</th><th>Median avg bet</th></tr>` +
-    results.map((r, i) => `<tr><td><span class="sw" style="background:${colours[i]}"></span>${names[i]}</td>` +
-      `<td>${fmtInt(r.median)}</td><td>${fmtInt(r.p05)} / ${fmtInt(r.p95)}</td><td>${pct(r.ruin, 1)}</td>` +
-      `<td>${pct(r.halved, 0)}</td><td>${r.bet.toFixed(2)}</td></tr>`).join("") +
-    `</table><p class="note">${fmtInt(paths)} paths of ${fmtInt(rounds)} rounds, starting from 1,000 table minimums. Shaded: 5-95% of paths.</p>`;
+  // One card per strategy: a chip per 125 table minimums of its median player.
+  const chips = ["silver", "green", "gold", "blue"];
+  $("kelly-table").innerHTML = results.map((r, i) =>
+    `<div class="kelly-card" style="--c:${colours[i]}"><div class="kelly-tower">${towerSvg(Math.max(1, Math.min(24, Math.round(r.median / 125))), chips[i])}</div>` +
+    `<div class="kelly-info"><h3>${names[i]}</h3><b class="kelly-median">${fmtInt(r.median)}</b><span>typical bankroll at the end</span>` +
+    `<dl><div><dt>Went broke</dt><dd>${pct(r.ruin, 1)}</dd></div><div><dt>Lost half at some point</dt><dd>${pct(r.halved, 0)}</dd></div>` +
+    `<div><dt>Unlucky 5%</dt><dd>${fmtInt(r.p05)} or less</dd></div><div><dt>Lucky 5%</dt><dd>${fmtInt(r.p95)} or more</dd></div></dl></div></div>`).join("");
+  $("kelly-note").textContent = `${fmtInt(paths)} players of each kind, ${fmtInt(rounds)} rounds each, all starting with 1,000 table minimums. ` +
+    "The line is the typical player; the shaded band holds 90% of them.";
 }
 
 // ---------------------------------------------------------------- start
 
 async function main() {
   setupChrome();
+  eq.hand = [101, 113];         // ace and king of spades to start with
   renderEquityPicker();
   $("eq-random").onclick = randomHand;
   $("eq-clear").onclick = () => { eq.hand = []; eq.board = []; renderEquityPicker(); };
   $("eq-run").onclick = runEquity;
   let level = "expert";
+  const newMatch = async () => {
+    shownHand = null;
+    await playStep("start_match", level);
+    $("table").scrollIntoView({ block: "center" });    // cards and buttons on screen together
+  };
   document.querySelectorAll("#levels button").forEach((b) => {
     b.setAttribute("aria-checked", String(b.dataset.level === level));
     b.onclick = () => {
       level = b.dataset.level;
+      const face = `assets/art/bot-${b.dataset.bot}.svg`;
+      $("play").dataset.bot = b.dataset.bot;
+      $("empty-bot").src = $("bot-avatar").src = face;
+      $("empty-name").textContent = b.querySelector("b").textContent;
       document.querySelectorAll("#levels button").forEach((x) => {
         x.classList.toggle("active", x === b);
         x.setAttribute("aria-checked", String(x === b));
       });
+      if (!$("table").classList.contains("hidden")) newMatch();
     };
   });
-  $("play-start").onclick = () => { shownHand = null; playStep("start_match", level); };
+  $("play-start").onclick = $("play-new").onclick = newMatch;
   $("bac-bet").oninput = updateBaccaratSlider;
   $("kelly-fraction").oninput = () => ($("kelly-fraction-value").textContent = `${Number($("kelly-fraction").value).toFixed(2)}\u00d7`);
   $("kelly-run").onclick = runKelly;

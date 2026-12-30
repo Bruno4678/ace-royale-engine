@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOWCASE = ROOT / "showcase"
 OUT = ROOT / "_site"
 
-PAGE_FILES = ("index.html", "style.css", "app.js", "cards.js", "charts.js")
+PAGE_FILES = ("index.html", "style.css", "app.js", "art.js", "cards.js", "charts.js")
 RESULTS = ("baccarat", "blackjack_shoe", "blackjack_strategy", "kelly",
            "kelly_rounds", "spins", "three_card")
 
